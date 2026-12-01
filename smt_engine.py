@@ -46,46 +46,16 @@ import smt_strategy as smt
 
 IST = smt.IST
 DEFAULT_SYMBOLS = ["nifty", "banknifty", "sensex"]
-INDICES = ["nifty", "banknifty", "sensex"]
-COMMODITIES = ["crudeoil", "naturalgas", "gold", "silver", "copper"]
-LABEL = {"nifty": "NIFTY", "banknifty": "BANKNIFTY", "sensex": "SENSEX", "crudeoil": "CRUDE OIL",
-         "naturalgas": "NATURAL GAS", "gold": "GOLD", "silver": "SILVER", "copper": "COPPER"}
-DEFAULT_EXIT = dict(exit_plan="hold", t1_r=2.0, rr=3.0, t1_frac=0.5)
+LABEL = {"nifty": "NIFTY", "banknifty": "BANKNIFTY", "sensex": "SENSEX"}
 
 
 HISTORY_FILE = "trade_history.csv"      # every closed trade, appended forever -> feeds the dashboard calendar
 HISTORY_COLS = ["symbol", "entry_time", "exit_time", "side", "type", "atm_strike", "entry", "sl", "tp",
-                "exit", "reason", "points", "R", "t1_hit"]
-
-
-def _migrate_history():
-    """Older trade_history.csv files have 13 columns. Add the new `t1_hit` column once so new rows line up."""
-    try:
-        if not os.path.exists(HISTORY_FILE):
-            return
-        h = pd.read_csv(HISTORY_FILE)
-        if "t1_hit" not in h.columns:
-            h["t1_hit"] = ""
-            h[HISTORY_COLS].to_csv(HISTORY_FILE, index=False)
-    except Exception:
-        pass
+                "exit", "reason", "points", "R"]
 
 
 def label(sym: str) -> str:
     return LABEL.get(sym, sym.upper())
-
-
-def group_of(sym: str) -> str:
-    """'index' | 'commodity' | 'stock' - drives session hours, colours and which alerts are sent."""
-    if sym in INDICES:
-        return "index"
-    return "commodity" if smt.PRESETS.get(sym.lower(), {}).get("commodity") else "stock"
-
-
-def plan_text(plan: str, t1_r: float, rr: float, frac: float = 0.5) -> str:
-    return {"hold": f"Hold to Target 2 ({rr:g}R) - Target 1 ({t1_r:g}R) is an alert only",
-            "t1": f"Exit everything at Target 1 ({t1_r:g}R)",
-            "split": f"Book {frac * 100:.0f}% at Target 1 ({t1_r:g}R), SL of the rest to entry, rest to Target 2 ({rr:g}R)"}[plan]
 
 
 # ----------------------------------------------------------------------------
@@ -139,14 +109,9 @@ class Engine:
     def __init__(self, symbols=None, feed: str = "upstox", interval: str = "5m", telegram: bool = True,
                  avoid_expiry: bool = False, heads_up: bool = False, manual_walls: dict | None = None,
                  wall_refresh: int = 90, tick: float = 2.0, boundary_lag: float = 1.0,
-                 log_file: str = "live_signals.csv", verbose: bool = False, exit_kw: dict | None = None):
+                 log_file: str = "live_signals.csv", verbose: bool = False):
         syms = symbols or DEFAULT_SYMBOLS
-        self.exit_kw = {**DEFAULT_EXIT, **(exit_kw or {})}
         self.symbols = [s.lower() if s.lower() in smt.PRESETS else s.upper() for s in syms]
-        self.skipped: list[str] = []
-        if feed == "yahoo":                                   # MCX has no free Yahoo candles: needs the Upstox feed
-            self.skipped = [s for s in self.symbols if group_of(s) == "commodity"]
-            self.symbols = [s for s in self.symbols if s not in self.skipped]
         self.pre = {s: smt.preset_for(s) for s in self.symbols}
         self.feed_name = feed
         self.feed = None if feed == "yahoo" else L.make_feed(feed)
@@ -163,7 +128,6 @@ class Engine:
         self.tg = Telegram(telegram)
         self.chain = L.NSEChain()
         self.hist_keys: set[str] = set()
-        _migrate_history()
         if os.path.exists(HISTORY_FILE):
             try:
                 h = pd.read_csv(HISTORY_FILE)
@@ -175,15 +139,13 @@ class Engine:
         self.state: dict[str, dict] = {s: dict(sym=s, label=label(s), err="starting...") for s in self.symbols}
         self.walls: dict[str, dict] = {}
         self.wall_err: dict[str, str] = {}
-        self.wall_next: dict[str, float] = {}             # sym -> earliest time of the next option-chain request
         self.alerted: set[str] = set()
         self.seeded: set[str] = set()
         self.live_hl: dict[str, list] = {}
         self.last_boundary: pd.Timestamp | None = None
         self.last_stale_warn: dict[str, pd.Timestamp] = {}
         self.today_empty: set[str] = set()                # symbols for which Upstox has no candles today
-        self.holiday_date = None                         # set when ALL symbols have no candles today (exchange holiday)
-        self.holiday_syms: dict[str, object] = {}        # sym -> date on which its exchange had no candles (holiday)
+        self.holiday_date = None                         # set when ALL indices have no candles today (exchange holiday)
         self._hol_check = 0.0
         self.pending: dict[str, pd.Timestamp] = {}      # sym -> candle close we are still waiting for
         self.pending_try: dict[str, float] = {}
@@ -220,7 +182,7 @@ class Engine:
                     raise
                 self.today_empty.add(sym)                      # likely exchange holiday: show last session instead of an error
                 df = self.feed.bars(pre["gx"], pre["gname"], self.bar_min, 7, strict=False)
-            return smt._clean(df, smt.session_minutes(pre))
+            return smt._clean(df)
         return smt.load_yfinance(pre["ticker"], self.interval, "7d")
 
     def _refresh_walls_one(self, sym: str):
@@ -246,29 +208,21 @@ class Engine:
     def _wall_loop(self):
         """Option-chain refresh lives in its own thread so it never slows down a signal."""
         while not self._stop.is_set():
-            now = pd.Timestamp.now(tz=IST)
             for s in self.symbols:
-                if time.time() < self.wall_next.get(s, 0) or not self._sym_open(s, now):
-                    continue
                 self._refresh_walls_one(s)
-                # a symbol with no option chain (e.g. some MCX contracts) is retried only every 10 min, not every cycle
-                self.wall_next[s] = time.time() + (600 if s in self.wall_err else self.wall_refresh)
-            self._stop.wait(5)
+            self._stop.wait(self.wall_refresh)
 
-    def _get_ltps(self, syms: list[str] | None = None) -> dict[str, float]:
+    def _get_ltps(self) -> dict[str, float]:
         out: dict[str, float] = {}
-        syms = syms if syms is not None else self.symbols
-        if not syms:
-            return out
         if self.feed is not None:
             if not hasattr(self.feed, "ltp"):
                 return out
-            pairs = {(self.pre[s]["gx"], self.pre[s]["gname"]): s for s in syms}
+            pairs = {(self.pre[s]["gx"], self.pre[s]["gname"]): s for s in self.symbols}
             for pair, px in self.feed.ltp(list(pairs)).items():
                 out[pairs[pair]] = px
             return out
         import yfinance as yf
-        for s in syms:
+        for s in self.symbols:
             try:
                 out[s] = float(yf.Ticker(self.pre[s]["ticker"]).fast_info["last_price"])
             except Exception:
@@ -311,22 +265,14 @@ class Engine:
         delay = (now - closed_at).total_seconds()
         icon = "\U0001F7E2" if is_long else "\U0001F534"
         prem = self._premium(sym, float(t.atm_strike), t.side)
-        k = self.exit_kw
-        grp = group_of(sym)
-        what = {"index": "Index", "commodity": "Futures", "stock": "Stock"}[grp]
-        plain = (f"{lab} {t.entry_time:%H:%M} ENTRY BUY {opt} [{t.type}] entry {t.entry} SL {t.sl} "
-                 f"T1({k['t1_r']:g}R) {t.t1} T2({k['rr']:g}R) {round(t.entry + (1 if is_long else -1) * k['rr'] * risk, 2)}")
-        t2 = t.entry + (1 if is_long else -1) * k["rr"] * risk
+        plain = (f"{lab} {t.entry_time:%H:%M} ENTRY BUY {opt} [{t.type}] entry {t.entry} SL {t.sl} TP {t.tp}")
         html = (f"{icon} <b>{lab} - BUY {opt}</b>\n"
                 f"Type: {t.type}   |   5m candle {t.entry_time:%H:%M} closed\n"
-                f"{what} entry: <b>{t.entry:,.1f}</b>\n"
-                f"Stop-loss: <b>{t.sl:,.1f}</b>\n"
-                f"\U0001F3AF Target 1 ({k['t1_r']:g}R): <b>{t.t1:,.1f}</b>\n"
-                f"\U0001F3AF Target 2 ({k['rr']:g}R): <b>{t2:,.1f}</b>\n"
-                f"Plan: {plan_text(k['exit_plan'], k['t1_r'], k['rr'], k['t1_frac'])}\n"
-                f"Risk {risk:.0f} pts | est. option SL ~{0.5 * risk:.0f} / T1 ~{0.5 * risk * k['t1_r']:.0f} / T2 ~{0.5 * risk * k['rr']:.0f}\n"
+                f"Index entry: <b>{t.entry:,.1f}</b>\n"
+                f"Stop-loss:  <b>{t.sl:,.1f}</b>   Target: <b>{t.tp:,.1f}</b>\n"
+                f"Risk {risk:.0f} pts | RR 1:{smt.Config().rr:g} | est. option SL ~{0.5 * risk:.0f} / TP ~{0.5 * risk * 2:.0f}\n"
                 f"Premium {opt}: {prem}\n"
-                f"Live price now: {px:,.1f} ({moved:+.0f} pts from entry)\n"
+                f"Live index now: {px:,.1f} ({moved:+.0f} pts from entry)\n"
                 + (f"\u26A0\uFE0F <b>Price already moved {moved:.0f} pts (&gt;0.3 ATR) - SKIP / do not chase</b>\n" if chase else "")
                 + (f"\u26A0\uFE0F Late alert (feed delay)\n" if late_s > 60 else "")
                 + f"\u23F1 {now:%H:%M:%S} IST - {delay:.0f}s after candle close")
@@ -335,10 +281,9 @@ class Engine:
     def _exit_msg(self, sym, t):
         lab = label(sym)
         icon = "\u2705" if t.points > 0 else "\u274C" if t.points < 0 else "\u2796"
-        t1n = " (Target 1 was hit)" if bool(t.get("t1_hit")) and t.reason != "TP" else ""
         plain = f"{lab} EXIT {t.side} {t.reason} {t.points:+.1f} pts ({t.R:+.2f}R)"
         html = (f"{icon} <b>{lab} - EXIT {t.side.split('/')[1]} {t.atm_strike}</b>\n"
-                f"Reason: {t.reason}{t1n}\nResult: <b>{t.points:+.1f} pts ({t.R:+.2f}R)</b>\n"
+                f"Reason: {t.reason}\nResult: <b>{t.points:+.1f} index pts ({t.R:+.2f}R)</b>\n"
                 f"Entry {t.entry:,.1f} -> Exit {t.exit:,.1f}\n\u23F1 {pd.Timestamp.now(tz=IST):%H:%M:%S} IST")
         return plain, html
 
@@ -355,7 +300,7 @@ class Engine:
                 continue
             self.hist_keys.add(k)
             rows.append([sym, t.entry_time.isoformat(), t.exit_time.isoformat(), t.side, t.type, t.atm_strike,
-                         t.entry, t.sl, t.tp, t["exit"], t.reason, t.points, t.R, int(bool(t.get("t1_hit")))])
+                         t.entry, t.sl, t.tp, t["exit"], t.reason, t.points, t.R])
         if rows:
             try:
                 new = not os.path.exists(HISTORY_FILE)
@@ -375,9 +320,9 @@ class Engine:
         w = dict(self.walls.get(sym) or {})
         pre = self.pre[sym]
         step = pre["strike_step"] or w.get("step") or smt.approx_step(float(df.close.iloc[-1]))
-        cfg = smt.make_cfg(pre, strike_step=int(step), expiry_weekday=pre["expiry_weekday"],
-                           avoid_expiry=self.avoid_expiry, call_wall=float(w.get("call_wall") or 0),
-                           put_wall=float(w.get("put_wall") or 0), **self.exit_kw)
+        cfg = replace(smt.live_config(), strike_step=int(step), expiry_weekday=pre["expiry_weekday"],
+                      avoid_expiry=self.avoid_expiry, call_wall=float(w.get("call_wall") or 0),
+                      put_wall=float(w.get("put_wall") or 0))
         if pre["is_stock"] and self.avoid_expiry:
             try:
                 is_exp = pd.to_datetime(w.get("expiry"), format="%d-%b-%Y").date() == now.date()
@@ -499,11 +444,7 @@ class Engine:
                                f"\u26A0\uFE0F <b>{label(sym)}</b>: candle {expected:%H:%M} still not received after 3 min "
                                f"(latest from feed: {got}). Signals for it are paused until data arrives.")
 
-    def _run_all(self, fn, syms: list[str] | None = None):
-        syms = self.symbols if syms is None else syms
-        if not syms:
-            return
-
+    def _run_all(self, fn):
         def safe(s):
             try:
                 fn(s)
@@ -511,18 +452,17 @@ class Engine:
                 with self.lock:
                     self.state[s] = {**self.state.get(s, dict(sym=s, label=label(s))), "err": str(e)[:160]}
                 print(f"[{pd.Timestamp.now(tz=IST):%H:%M:%S}] {label(s)} error: {e}", flush=True)
-        with ThreadPoolExecutor(max_workers=min(len(syms), 12)) as ex:
-            list(ex.map(safe, syms))
+        with ThreadPoolExecutor(max_workers=len(self.symbols)) as ex:
+            list(ex.map(safe, self.symbols))
 
     def _boundary(self, due: pd.Timestamp):
-        self._run_all(lambda s: self._process_with_retry(s, due), [s for s in self.symbols if self._sym_due(s, due) and self.holiday_syms.get(s) != due.date()])
+        self._run_all(lambda s: self._process_with_retry(s, due))
         self._check_holiday(pd.Timestamp.now(tz=IST))
         self.print_status()
 
     def _initial(self):
         for s in self.symbols:                                # walls first so the first evaluation has them
             self._refresh_walls_one(s)
-            self.wall_next[s] = time.time() + (600 if s in self.wall_err else self.wall_refresh)
         now = pd.Timestamp.now(tz=IST)
         self._run_all(lambda s: self.process(s, self._fetch_bars(s), pd.Timestamp.now(tz=IST), None, stale=False))
         self._check_holiday(pd.Timestamp.now(tz=IST))
@@ -536,16 +476,13 @@ class Engine:
 
     # ------------------------------------------------------------------ between candles: live price
     def _tick(self, now: pd.Timestamp):
-        live = [x for x in self.symbols if self._sym_active(x, now)]
-        if not live:
-            return
         try:
-            ltps = self._get_ltps(live)
+            ltps = self._get_ltps()
             self.tick_err = None
         except Exception as e:
             self.tick_err = str(e)[:100]
             return
-        missing = [label(x) for x in live if x not in ltps]
+        missing = [label(x) for x in self.symbols if x not in ltps]
         if self.feed is not None and hasattr(self.feed, "ltp") and missing:
             self.tick_err = f"Upstox returned no live price for {', '.join(missing)}"
         bar_start = now.floor(f"{self.bar_min}min")
@@ -563,8 +500,7 @@ class Engine:
 
             t = stt.get("open_t")
             if t is not None:
-                cfg = stt["cfg"]
-                s = L.open_trade_state(t, stt["d"], hl[0], hl[1], cfg)
+                s = L.open_trade_state(t, stt["d"], hl[0], hl[1], stt["cfg"])
                 hit = None
                 if s["side"] == 1:
                     hit = "SL" if p <= s["cur_sl"] else "TP" if p >= s["tp"] else None
@@ -572,41 +508,20 @@ class Engine:
                     hit = "SL" if p >= s["cur_sl"] else "TP" if p <= s["tp"] else None
                 upd["open_state"] = {**s, "hit": hit}
                 lab = label(sym)
-                kb, kh, kt = f"{sym}|B|{t.entry_time}", f"{sym}|H|{t.entry_time}", f"{sym}|T1|{t.entry_time}"
-                k = self.exit_kw
-                sd = s["side"]
-                # --- Target 1 (2R): informational in 'hold', book-half in 'split', final exit in 't1'
-                t1_now = (p >= s["t1"]) if sd == 1 else (p <= s["t1"])
-                if t1_now and kt not in self.alerted and not (hit == "SL"):
-                    self.alerted.add(kt)
-                    pts1 = (s["t1"] - t.entry) * sd
-                    todo = {"hold": "Option is up about 2R: you may book part profit. Plan = hold the rest for Target 2.",
-                            "t1": "EXIT the whole option position now (plan = exit at Target 1).",
-                            "split": f"BOOK {k['t1_frac'] * 100:.0f}% now and move the stop-loss of the rest to entry {t.entry:,.1f}."}[k["exit_plan"]]
-                    self._emit(f"{lab} TARGET 1 ({k['t1_r']:g}R) HIT {pts1:+.1f} pts",
-                               f"\U0001F3AF <b>{lab} - TARGET 1 ({k['t1_r']:g}R) HIT</b>\n"
-                               f"Index {p:,.1f} | +{pts1:.1f} pts ({pts1 / s['risk']:+.2f}R)\n{todo}\n\u23F1 {now:%H:%M:%S} IST")
-                if s["be"] and kb not in self.alerted and not hit and not (k["exit_plan"] == "split" and s["t1_hit"]):
+                kb, kh = f"{sym}|B|{t.entry_time}", f"{sym}|H|{t.entry_time}"
+                if s["be"] and kb not in self.alerted and not hit:
                     self.alerted.add(kb)
                     self._emit(f"{lab} move SL to entry {t.entry}",
                                f"\U0001F6E1 <b>{lab}</b> trade reached 1R - <b>move SL to entry {t.entry:,.1f}</b> (breakeven)\n"
                                f"\u23F1 {now:%H:%M:%S} IST")
                 if hit and kh not in self.alerted:
                     self.alerted.add(kh)
-                    pts = L.blended_points(sd, t.entry, p, s["t1"], s["t1_hit"], cfg)
-                    if hit == "TP":
-                        tr_ = s["tp_r"]
-                        name = f"TARGET 2 ({tr_:g}R) HIT" if k["exit_plan"] != "t1" else f"TARGET ({tr_:g}R) HIT"
-                        icon = "\u2705"
-                    else:
-                        name = "STOP at breakeven" if s["be"] else "STOP-LOSS HIT"
-                        if k["exit_plan"] == "split" and s["t1_hit"]:
-                            name += " (after Target 1)"
-                        icon = "\U0001F6D1"
-                    extra = " - half already booked at Target 1" if k["exit_plan"] == "split" and s["t1_hit"] else ""
+                    pts = (p - t.entry) * s["side"]
+                    icon = "\u2705" if hit == "TP" else "\U0001F6D1"
+                    name = "TARGET HIT" if hit == "TP" else ("STOP at breakeven" if s["be"] else "STOP-LOSS HIT")
                     self._emit(f"{lab} {name} {pts:+.1f} pts",
                                f"{icon} <b>{lab} - {name}</b>  (EXIT the option now)\n"
-                               f"Price {p:,.1f} | whole trade {pts:+.1f} pts ({pts / s['risk']:+.2f}R){extra}\n\u23F1 {now:%H:%M:%S} IST")
+                               f"Index {p:,.1f} | trade {pts:+.1f} pts ({pts / s['risk']:+.2f}R)\n\u23F1 {now:%H:%M:%S} IST")
             elif self.heads_up and stt.get("r") is not None:
                 self._heads_up(sym, stt, p, now)
 
@@ -660,43 +575,21 @@ class Engine:
 
     @property
     def is_holiday(self) -> bool:
-        """True when EVERY watched symbol's exchange has no candles today."""
-        today = pd.Timestamp.now(tz=IST).date()
-        return bool(self.symbols) and all(self.holiday_syms.get(s) == today for s in self.symbols)
+        return self.holiday_date is not None and self.holiday_date == pd.Timestamp.now(tz=IST).date()
 
     def _check_holiday(self, now: pd.Timestamp):
-        """Per symbol: its own exchange has produced no candles 35 min after ITS open -> holiday for that symbol only
-        (NSE can be closed while MCX trades in the evening)."""
-        for s in self.symbols:
-            op, _ = smt.session_minutes(self.pre[s])
-            late_enough = now.weekday() < 5 and now.hour * 60 + now.minute >= op + 35
-            if late_enough and s in self.today_empty:
-                if self.holiday_syms.get(s) != now.date():
-                    print(f"[{now:%H:%M:%S}] No candles today for {label(s)} -> exchange holiday. Idling it until next session.", flush=True)
-                self.holiday_syms[s] = now.date()
-            elif self.holiday_syms.get(s) == now.date() and s not in self.today_empty:
-                self.holiday_syms.pop(s, None)
-
-    # ------------------------------------------------------------------ per-symbol trading hours
-    def _sym_open(self, sym: str, now: pd.Timestamp) -> bool:
-        """Is this instrument's exchange trading right now? NSE/BSE 09:15-15:30, MCX 09:00-23:30 (Mon-Fri)."""
-        op, cl = smt.session_minutes(self.pre[sym])
-        tod = now.hour * 60 + now.minute
-        return now.weekday() < 5 and op <= tod <= cl + 1
-
-    def _sym_due(self, sym: str, due: pd.Timestamp) -> bool:
-        """Does the candle that closes at `due` belong to this instrument's session?"""
-        op, cl = smt.session_minutes(self.pre[sym])
-        tod = due.hour * 60 + due.minute
-        return due.weekday() < 5 and op + self.bar_min <= tod <= cl
-
-    def _sym_active(self, sym: str, now: pd.Timestamp) -> bool:
-        return self._sym_open(sym, now) and self.holiday_syms.get(sym) != now.date()
+        late_enough = now.weekday() < 5 and now.hour * 60 + now.minute >= 9 * 60 + 50
+        if late_enough and self.symbols and all(s in self.today_empty for s in self.symbols):
+            if self.holiday_date != now.date():
+                print(f"[{now:%H:%M:%S}] No candles today for any index -> exchange holiday. Idling until next session.", flush=True)
+            self.holiday_date = now.date()
+        elif self.holiday_date == now.date() and any(s not in self.today_empty for s in self.symbols):
+            self.holiday_date = None
 
     # ------------------------------------------------------------------ main loop
     def _in_session(self, now: pd.Timestamp) -> bool:
-        """True while ANY watched market is open (indices/stocks 09:15-15:30, commodities 09:00-23:30)."""
-        return any(self._sym_open(s, now) for s in self.symbols)
+        tod = now.hour * 60 + now.minute
+        return now.weekday() < 5 and 9 * 60 + 15 <= tod <= 15 * 60 + 31
 
     def _loop(self):
         try:
@@ -715,16 +608,11 @@ class Engine:
                 elif self._in_session(now):
                     due = now.floor(f"{self.bar_min}min")
                     due_tod = due.hour * 60 + due.minute
-                    if (self.last_boundary != due and any(self._sym_due(s, due) and self.holiday_syms.get(s) != due.date() for s in self.symbols)
+                    if (self.last_boundary != due and due_tod >= 9 * 60 + 15 + self.bar_min
                             and (now - due).total_seconds() >= self.lag):
                         self.last_boundary = due
                         self._boundary(due)
                     self._retry_pending()
-                    hol = [s for s in self.symbols if self.holiday_syms.get(s) == now.date() and self._sym_open(s, now)]
-                    if hol and time.time() - self._hol_check > 300:        # re-check holiday symbols every 5 min
-                        self._hol_check = time.time()
-                        self._run_all(lambda s: self.process(s, self._fetch_bars(s), pd.Timestamp.now(tz=IST), None, stale=False), hol)
-                        self._check_holiday(pd.Timestamp.now(tz=IST))
                     # sleep, but never past the next boundary (live price runs in its own thread)
                     nxt = due + pd.Timedelta(minutes=self.bar_min) + pd.Timedelta(seconds=self.lag)
                     wait = min(0.5, max(0.1, (nxt - pd.Timestamp.now(tz=IST)).total_seconds()))

@@ -24,9 +24,6 @@ DEFAULTS = dict(
     scan_on=True, stock_alert="ALL",            # OFF | HIGH | HIGH+MEDIUM | ALL
     scan_speed="balanced",                      # balanced = all stocks every 2nd candle | fast = every candle
     custom_stocks="",
-    stocks=[],                                  # intraday stock watchlist shown on the dashboard
-    exit_plan="hold",                           # hold = exit at Target 2 | t1 = exit at Target 1 | split = half at Target 1
-    t1_r=2.0, rr=3.0, t1_frac=0.5,              # Target 1 / Target 2 in R, share booked at Target 1 ('split')
     lots={},                                    # {"nifty": 65, ...}  0/blank = Rs value not shown
     manual_walls={},
 )
