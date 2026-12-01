@@ -1,0 +1,160 @@
+
+================ INDICES (per index) ================
+
+NIFTY   strategy          trades  IS avgR  OOS avgR  grossOOS  PF   win%  signif   exits   verdict
+      gap_go             189   +0.20   +0.15   +0.20  1.46    49  t=+2.2  1.5/2   VALIDATED
+      smt_smc            107   +0.07   +0.11   +0.17  1.25    46  t=+0.9  1.5/2   fails test
+      supertrend         341   -0.01   +0.10   +0.15  1.04    39  t=+0.3  1.5/2   fails test
+      smc_sweep_choch    135   +0.16   +0.09   +0.14  1.37    51  t=+1.5  1.5/2   fails test
+      fvg_retest         353   +0.13   +0.08   +0.14  1.29    43  t=+1.9  1.5/2   fails test
+      macd_trend         379   -0.07   +0.06   +0.12  0.93    36  t=-0.6  1.5/2   fails test
+      choch_reversal     160   +0.16   +0.05   +0.11  1.34    51  t=+1.5  1.5/2   fails test
+      vwap_fade           79   +0.02   -0.00   +0.06  1.02    41  t=+0.1  1.5/2   fails test
+      bb_squeeze         261   +0.02   -0.02   +0.05  1.02    39  t=+0.2  1.5/2   fails test
+      nr_break           632   -0.09   -0.02   +0.04  0.85    35  t=-1.7  1.5/2   fails test
+      ema_cross          337   +0.09   -0.03   +0.03  1.15    40  t=+1.0  1.5/2   fails test
+      rsi2_pullback      433   -0.16   -0.04   +0.02  0.76    37  t=-2.4  1.5/2   fails test
+      vwap_pullback      608   -0.02   -0.04   +0.02  0.94    36  t=-0.6  1.5/2   fails test
+      smt_sweep          769   -0.01   -0.05   +0.00  0.95    36  t=-0.6  1.5/2   fails test
+      orb                947   +0.02   -0.06   -0.00  1.00    37  t=-0.0  1.5/2   fails test
+      bos_trend          526   +0.01   -0.07   -0.01  0.97    40  t=-0.3  1.5/2   fails test
+      bb_revert          645   -0.06   -0.08   -0.02  0.87    33  t=-1.5  1.5/2   fails test
+      liq_sweep          259   +0.09   -0.12   -0.06  1.09    45  t=+0.5  1.5/2   fails test
+      pdh_pdl            414   -0.05   -0.14   -0.08  0.85    36  t=-1.4  1.5/2   fails test
+      order_block         30   +0.22   -0.36   -0.30  1.15    60  t=+0.3  1.5/2   few trades
+
+BANKNIFTY   strategy          trades  IS avgR  OOS avgR  grossOOS  PF   win%  signif   exits   verdict
+      gap_go             208   -0.06   +0.17   +0.21  1.05    40  t=+0.3  1.5/2   fails test
+      smt_smc            111   -0.04   +0.11   +0.16  1.04    41  t=+0.1  1.5/2   fails test
+      order_block         39   -0.09   +0.10   +0.16  0.91    54  t=-0.2  1.5/2   few trades
+      smt_sweep          755   -0.04   +0.09   +0.13  1.00    36  t=-0.1  1.5/2   fails test
+      macd_trend         407   -0.07   +0.07   +0.11  0.93    36  t=-0.6  1.5/2   fails test
+      pdh_pdl            457   -0.13   +0.05   +0.10  0.83    34  t=-1.6  1.5/2   fails test
+      choch_reversal     155   -0.11   +0.05   +0.10  0.87    41  t=-0.7  1.5/2   fails test
+      smc_sweep_choch    132   -0.13   +0.02   +0.07  0.82    40  t=-0.9  1.5/2   fails test
+      supertrend         322   -0.07   +0.01   +0.06  0.90    37  t=-0.8  1.5/2   fails test
+      bb_revert          642   -0.06   -0.01   +0.04  0.91    37  t=-1.0  1.5/2   fails test
+      orb                914   -0.02   -0.01   +0.03  0.97    36  t=-0.4  1.5/2   fails test
+      rsi2_pullback      467   -0.02   -0.02   +0.03  0.96    42  t=-0.3  1.5/2   fails test
+      bos_trend          535   -0.07   -0.04   +0.01  0.86    39  t=-1.4  1.5/2   fails test
+      ema_cross          354   +0.00   -0.04   +0.00  0.97    39  t=-0.2  1.5/2   fails test
+      vwap_pullback      644   -0.07   -0.05   -0.01  0.86    34  t=-1.6  1.5/2   fails test
+      nr_break           603   -0.08   -0.10   -0.05  0.82    36  t=-2.0  1.5/2   fails test
+      fvg_retest         357   -0.08   -0.10   -0.05  0.81    37  t=-1.6  1.5/2   fails test
+      bb_squeeze         290   -0.10   -0.12   -0.07  0.79    37  t=-1.7  1.5/2   fails test
+      vwap_fade           93   +0.04   -0.16   -0.11  0.89    45  t=-0.5  1.5/2   fails test
+      liq_sweep          269   -0.10   -0.17   -0.12  0.73    39  t=-2.1  1.5/2   fails test
+
+SENSEX   strategy          trades  IS avgR  OOS avgR  grossOOS  PF   win%  signif   exits   verdict
+      nr_break           627   -0.11   +0.09   +0.14  0.89    38  t=-1.2  1.5/2   fails test
+      smc_sweep_choch    135   +0.09   +0.08   +0.14  1.25    48  t=+1.1  1.5/2   fails test
+      supertrend         340   +0.02   +0.08   +0.13  1.09    42  t=+0.7  1.5/2   fails test
+      macd_trend         379   -0.15   +0.06   +0.12  0.81    32  t=-1.8  1.5/2   fails test
+      gap_go             182   +0.12   +0.06   +0.10  1.23    46  t=+1.2  1.5/2   fails test
+      bos_trend          527   +0.02   +0.04   +0.10  1.05    42  t=+0.5  1.5/2   fails test
+      choch_reversal     157   +0.07   +0.03   +0.09  1.16    48  t=+0.8  1.5/2   fails test
+      smt_smc            112   +0.10   +0.03   +0.09  1.22    41  t=+0.8  1.5/2   fails test
+      orb                925   +0.02   +0.00   +0.06  1.04    39  t=+0.5  1.5/2   fails test
+      ema_cross          340   -0.01   -0.01   +0.04  0.97    39  t=-0.2  1.5/2   fails test
+      bb_squeeze         280   -0.06   -0.03   +0.03  0.88    40  t=-0.9  1.5/2   fails test
+      smt_sweep          768   -0.08   -0.03   +0.02  0.87    35  t=-1.7  1.5/2   fails test
+      fvg_retest         377   -0.04   -0.03   +0.02  0.92    40  t=-0.6  1.5/2   fails test
+      bb_revert          656   -0.01   -0.07   -0.02  0.94    36  t=-0.7  1.5/2   fails test
+      vwap_pullback      607   -0.01   -0.08   -0.02  0.94    38  t=-0.7  1.5/2   fails test
+      rsi2_pullback      443   -0.14   -0.13   -0.07  0.72    33  t=-2.9  1.5/2   fails test
+      pdh_pdl            426   +0.01   -0.14   -0.08  0.94    39  t=-0.6  1.5/2   fails test
+      vwap_fade           86   -0.11   -0.18   -0.12  0.71    40  t=-1.3  1.5/2   fails test
+      order_block         29   +0.09   -0.22   -0.15  1.01    52  t=+0.0  1.5/2   few trades
+      liq_sweep          260   +0.05   -0.25   -0.19  0.92    43  t=-0.6  1.5/2   fails test
+
+================ STOCKS (all stocks pooled) ================
+strategy          trades  IS avgR  OOS avgR  grossOOS  costR   PF   win%  breadth  exits   verdict
+sip_orb            1077   +0.06   +0.08   +0.14    0.07   1.16    43     54%  1.5/2   VALIDATED
+sip_pdh            1021   -0.06   +0.05   +0.13    0.08   0.95    37     49%  1.5/2   fails test
+gap_go            13485   -0.06   -0.08   +0.01    0.09   0.87    35     27%  1.5/2   fails test
+supertrend        19292   -0.09   -0.09   +0.02    0.10   0.82    36     11%  1.5/2   fails test
+bb_revert         43427   -0.10   -0.09   +0.01    0.10   0.81    36      2%  1.5/2   fails test
+orb               54546   -0.08   -0.09   +0.01    0.10   0.84    35      8%  1.5/2   fails test
+pdh_pdl           26902   -0.10   -0.09   +0.01    0.10   0.80    34      5%  1.5/2   fails test
+rs_break          12894   -0.06   -0.10   -0.00    0.09   0.85    35     16%  1.5/2   fails test
+bos_trend         31261   -0.10   -0.10   +0.01    0.11   0.78    37      9%  1.5/2   fails test
+smt_sweep         23280   -0.11   -0.10   -0.00    0.10   0.78    34      6%  1.5/2   fails test
+macd_trend        26759   -0.10   -0.11   +0.00    0.11   0.79    35      8%  1.5/2   fails test
+choch_reversal     7103   -0.13   -0.11   +0.01    0.11   0.69    39      8%  1.5/2   fails test
+nr_break          42030   -0.10   -0.11   -0.01    0.10   0.78    36      6%  1.5/2   fails test
+order_block        1992   -0.12   -0.11   +0.00    0.11   0.72    39     30%  1.5/2   fails test
+smc_sweep_choch    5959   -0.14   -0.11   -0.00    0.11   0.69    38      8%  1.5/2   fails test
+ema_cross         24165   -0.09   -0.11   -0.01    0.11   0.79    36      9%  1.5/2   fails test
+liq_sweep         14094   -0.15   -0.12   -0.01    0.11   0.68    38      0%  1.5/2   fails test
+vol_break         13138   -0.11   -0.12   -0.02    0.10   0.78    34     11%  1.5/2   fails test
+fvg_retest        19925   -0.11   -0.12   -0.02    0.10   0.75    37      8%  1.5/2   fails test
+bb_squeeze        18075   -0.09   -0.13   -0.02    0.11   0.79    34     14%  1.5/2   fails test
+vwap_pullback     36229   -0.10   -0.13   -0.03    0.10   0.79    34      2%  1.5/2   fails test
+vwap_fade          5327   -0.13   -0.15   -0.04    0.10   0.69    39      6%  1.5/2   fails test
+rsi2_pullback     28161   -0.14   -0.16   -0.06    0.11   0.69    37      0%  1.5/2   fails test
+smt_smc            2529   -0.12   -0.18   -0.07    0.11   0.71    35     19%  1.5/2   fails test
+
+================ REGIME CHECK ================
+Regime = how directional the PREVIOUS 10 days were (known before the day starts): choppy <= 0.19, trending >= 0.41.
+Shows average R (after cost) per regime, first part (IS) and last part (OOS). A flag appears only when a regime is positive in BOTH parts with >=30 trades each.
+
+INDICES   strategy        trending: IS (n)  OOS (n)        choppy: IS (n)  OOS (n)
+      bb_revert        -0.07 ( 518)  -0.04 ( 167)      -0.05 ( 408)  -0.04 ( 201)  
+      bb_squeeze       -0.02 ( 224)  +0.14 (  73)      -0.09 ( 188)  -0.29 (  83)  
+      bos_trend        -0.03 ( 402)  +0.04 ( 139)      -0.06 ( 357)  -0.22 ( 157)  
+      choch_reversal   -0.02 ( 121)  +0.14 (  58)      +0.31 (  83)  -0.03 (  59)  
+      ema_cross        +0.03 ( 256)  +0.12 (  86)      -0.07 ( 233)  -0.11 ( 115)  
+      fvg_retest       -0.03 ( 268)  +0.06 (  84)      +0.08 ( 255)  -0.15 ( 112)  
+      gap_go           +0.19 ( 144)  -0.01 (  81)      -0.07 ( 106)  +0.10 (  64)  
+      liq_sweep        -0.06 ( 213)  -0.24 (  61)      +0.07 ( 175)  -0.28 (  79)  
+      macd_trend       +0.01 ( 310)  +0.07 (  93)      -0.15 ( 285)  +0.04 ( 110)  
+      nr_break         -0.10 ( 474)  +0.15 ( 154)      -0.06 ( 416)  -0.11 ( 179)  
+      orb              +0.01 ( 716)  -0.13 ( 248)      +0.01 ( 607)  -0.01 ( 272)  
+      order_block      +0.15 (  32)  -0.49 (   9)      -0.33 (  16)  +0.02 (  10)  
+      pdh_pdl          -0.01 ( 337)  +0.05 ( 114)      +0.03 ( 267)  -0.11 ( 126)  
+      rsi2_pullback    -0.09 ( 354)  -0.01 ( 121)      -0.18 ( 269)  -0.08 ( 145)  
+      smc_sweep_choch  -0.01 ( 107)  +0.18 (  45)      +0.30 (  71)  -0.03 (  55)  
+      smt_smc          -0.20 (  76)  +0.22 (  32)      +0.41 (  68)  -0.05 (  30)  
+      smt_sweep        +0.02 ( 582)  +0.09 ( 199)      -0.09 ( 508)  -0.08 ( 222)  
+      supertrend       -0.03 ( 252)  +0.16 (  89)      -0.02 ( 239)  -0.02 (  86)  
+      vwap_fade        -0.15 (  68)  -0.12 (  28)      +0.02 (  42)  -0.17 (  24)  
+      vwap_pullback    -0.03 ( 475)  -0.11 ( 174)      +0.01 ( 389)  -0.09 ( 175)  
+
+STOCKS   strategy        trending: IS (n)  OOS (n)        choppy: IS (n)  OOS (n)
+      bb_revert        -0.09 (10144)  -0.06 (4110)     -0.11 (9931)  -0.10 (4246)  
+      bb_squeeze       -0.08 (4317)  -0.16 (1676)      -0.09 (4263)  -0.12 (1712)  
+      bos_trend        -0.09 (7127)  -0.11 (3007)      -0.11 (7178)  -0.10 (3168)  
+      choch_reversal   -0.15 (1583)  -0.10 ( 708)      -0.13 (1560)  -0.14 ( 766)  
+      ema_cross        -0.08 (5482)  -0.12 (2324)      -0.09 (5590)  -0.12 (2461)  
+      fvg_retest       -0.10 (4530)  -0.13 (1873)      -0.12 (4581)  -0.16 (2046)  
+      gap_go           -0.06 (2970)  -0.04 (1434)      -0.07 (2971)  -0.13 (1541)  
+      liq_sweep        -0.16 (3267)  -0.13 (1416)      -0.15 (3173)  -0.10 (1413)  
+      macd_trend       -0.11 (6184)  -0.12 (2583)      -0.10 (6267)  -0.11 (2548)  
+      nr_break         -0.10 (9657)  -0.11 (4085)      -0.10 (9581)  -0.10 (4197)  
+      orb              -0.07 (12697)  -0.09 (5238)     -0.07 (12524)  -0.12 (5423) 
+      order_block      -0.11 ( 444)  -0.15 ( 196)      -0.12 ( 476)  -0.11 ( 206)  
+      pdh_pdl          -0.10 (6407)  -0.13 (2526)      -0.09 (6229)  -0.09 (2460)  
+      rs_break         -0.06 (3106)  -0.10 (1083)      -0.04 (3138)  -0.12 (1133)  
+      rsi2_pullback    -0.14 (6578)  -0.16 (2918)      -0.14 (6272)  -0.15 (2881)  
+      sip_orb          +0.01 ( 222)  +0.15 ( 157)      +0.05 ( 209)  -0.04 ( 141)  
+      sip_pdh          -0.03 ( 227)  +0.04 ( 115)      -0.12 ( 229)  +0.05 ( 101)  
+      smc_sweep_choch  -0.14 (1319)  -0.08 ( 592)      -0.13 (1323)  -0.17 ( 648)  
+      smt_smc          -0.08 ( 587)  -0.16 ( 234)      -0.12 ( 591)  -0.18 ( 254)  
+      smt_sweep        -0.10 (5502)  -0.13 (2100)      -0.11 (5515)  -0.08 (2199)  
+      supertrend       -0.07 (4545)  -0.11 (1847)      -0.09 (4442)  -0.09 (1945)  
+      vol_break        -0.09 (3098)  -0.12 (1143)      -0.09 (3137)  -0.11 (1205)  
+      vwap_fade        -0.12 (1313)  -0.14 ( 528)      -0.13 (1149)  -0.11 ( 527)  
+      vwap_pullback    -0.11 (8292)  -0.12 (3415)      -0.08 (8409)  -0.15 (3633)  
+A flag is a LEAD to test further (e.g. on 3 years of data), not a validated strategy.
+
+================ DIAGNOSIS ================
+INDEX  average cost per trade = 0.06R | average gross OOS result before cost = +0.03R | after cost = -0.02R
+       -> signals show a small gross edge but COSTS erase it: try --tf 15 (wider stops) or fewer trades.
+STOCK  average cost per trade = 0.10R | average gross OOS result before cost = +0.01R | after cost = -0.10R
+       -> gross result is about zero: the SIGNALS have no edge on this data (costs only make it worse).
+
+================ SUMMARY ================
+Validated index strategy/index pairs: 1
+Validated stock strategies          : 1
+Files: validated.json (used by the live scanner), rank_results.csv, rank_pooled.csv
+Caution: 24 strategies were tested, so some passes can be luck. Paper trade 100+ signals before real money.
