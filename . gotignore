@@ -1,0 +1,38 @@
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.streamlit/secrets.toml.*
+upstox_keys.json
+*.token
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime state, logs, and personal trading data
+trade_ledger.json
+trade_ledger.json.tmp
+trade_history.csv
+trades.csv
+trade_history_*.csv
+telegram_log.csv
+dash_sent.json
+scanner_state.json
+live_state.json
+live_signals.csv
+scanner_trades.csv
+analysis_trades.csv
+data_cache/
+*.log
+
+# Local editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
