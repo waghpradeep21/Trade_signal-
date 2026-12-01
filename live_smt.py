@@ -125,17 +125,21 @@ def plan_for(r, side: str, cfg: smt.Config) -> dict:
         lvl = r.sweep_dn_lvl if sweep else r.brk_up_lvl
         raw = r.low - cfg.sl_buf * a if sweep else min(r.low, lvl) - cfg.sl_buf * a
         sl = max(raw, c - cfg.max_risk * a)
-        risk, tp = c - sl, c + cfg.rr * (c - sl)
+        risk = c - sl
+        t1, tp = c + cfg.t1_r * risk, c + (cfg.t1_r if cfg.exit_plan == "t1" else cfg.rr) * risk
     else:
         sweep = bool(r.short_sweep)
         lvl = r.sweep_up_lvl if sweep else r.brk_dn_lvl
         raw = r.high + cfg.sl_buf * a if sweep else max(r.high, lvl) + cfg.sl_buf * a
         sl = min(raw, c + cfg.max_risk * a)
-        risk, tp = sl - c, c - cfg.rr * (sl - c)
+        risk = sl - c
+        t1, tp = c - cfg.t1_r * risk, c - (cfg.t1_r if cfg.exit_plan == "t1" else cfg.rr) * risk
     strike = int(round(c / cfg.strike_step) * cfg.strike_step)
     return dict(side=side, kind="SWEEP (trap reversal)" if sweep else "BREAKOUT", level=lvl, entry=c, sl=sl, tp=tp,
+                t1=t1, t1_r=cfg.t1_r, tp_r=(cfg.t1_r if cfg.exit_plan == "t1" else cfg.rr), plan=cfg.exit_plan,
                 risk=risk, strike=strike, opt=f"{strike} {'CE' if side == 'LONG' else 'PE'}",
-                opt_sl=cfg.opt_delta * risk, opt_tp=cfg.opt_delta * risk * cfg.rr)
+                opt_sl=cfg.opt_delta * risk, opt_t1=cfg.opt_delta * risk * cfg.t1_r,
+                opt_tp=cfg.opt_delta * risk * (cfg.t1_r if cfg.exit_plan == "t1" else cfg.rr))
 
 
 def blockers(r, cfg: smt.Config, now: pd.Timestamp, cw, pw) -> list[str]:
@@ -169,23 +173,38 @@ def levels_list(r, cw, pw):
                   key=lambda x: -x[1])
 
 
+def blended_points(side: int, entry: float, px: float, t1: float | None, t1_hit: bool, cfg) -> float:
+    """Index points of the WHOLE position if it is closed at `px`. With the 'split' plan half was already sold at Target 1."""
+    if cfg.exit_plan == "split" and t1_hit and t1 is not None:
+        f = cfg.t1_frac
+        return f * (t1 - entry) * side + (1 - f) * (px - entry) * side
+    return (px - entry) * side
+
+
 def open_trade_state(trade, d, live_hi, live_lo, cfg):
-    """Current SL (after breakeven), live SL/TP hit check for an open paper trade."""
+    """Current SL (after breakeven / after Target 1), Target 1 / Target 2 status and live SL/TP hit check for an open trade."""
     side = 1 if trade["side"].startswith("LONG") else -1
     ent, tp, sl0 = trade["entry"], trade["tp"], trade["sl"]
     risk = abs(ent - sl0)
+    t1 = trade.get("t1") if hasattr(trade, "get") else None
+    if t1 is None or (isinstance(t1, float) and np.isnan(t1)):
+        t1 = ent + side * cfg.t1_r * risk
     after = d[d.index > trade["entry_time"]]
     hi = np.nanmax([after.high.max() if len(after) else np.nan, live_hi])
     lo = np.nanmin([after.low.min() if len(after) else np.nan, live_lo])
+    t1_reached = bool((side == 1 and hi >= t1) or (side == -1 and lo <= t1))
     cur_sl = sl0
     if cfg.be_on and ((side == 1 and hi >= ent + cfg.be_r * risk) or (side == -1 and lo <= ent - cfg.be_r * risk)):
         cur_sl = ent
+    if cfg.exit_plan == "split" and t1_reached:
+        cur_sl = ent                                       # rest of the position is risk-free after Target 1
     hit = None
     if side == 1:
         hit = "SL" if live_lo <= cur_sl else "TP" if live_hi >= tp else None
     else:
         hit = "SL" if live_hi >= cur_sl else "TP" if live_lo <= tp else None
-    return dict(side=side, cur_sl=cur_sl, tp=tp, risk=risk, hit=hit, be=cur_sl != sl0)
+    return dict(side=side, cur_sl=cur_sl, sl0=sl0, entry=ent, tp=tp, t1=t1, t1_hit=t1_reached, plan=cfg.exit_plan,
+                t1_r=cfg.t1_r, tp_r=(cfg.t1_r if cfg.exit_plan == "t1" else cfg.rr), risk=risk, hit=hit, be=cur_sl != sl0)
 
 
 # ----------------------------------------------------------------------------
@@ -326,7 +345,7 @@ class Monitor:
             L.append(f"  BUY CE : 5m close ABOVE {up_l[1]:,.0f} ({up_l[0]})  [breakout]  or sweep below {dn_l[1] if dn_l else 0:,.0f} and close back above [bear trap]")
         if dn_l:
             L.append(f"  BUY PE : 5m close BELOW {dn_l[1]:,.0f} ({dn_l[0]})  [breakdown] or sweep above {up_l[1] if up_l else 0:,.0f} and close back below [bull trap]")
-        L.append(f"  Typical risk ~{r.atr:.0f} pts index (cap {cfg.max_risk * r.atr:.0f}) -> option ~{cfg.opt_delta * r.atr:.0f} pts; target {cfg.rr}R")
+        L.append(f"  Typical risk ~{r.atr:.0f} pts index (cap {cfg.max_risk * r.atr:.0f}) -> option ~{cfg.opt_delta * r.atr:.0f} pts; targets {cfg.t1_r:g}R / {cfg.rr:g}R")
 
         if self.pre["is_stock"]:
             L.append("  Stock option: check bid-ask spread + OI of the strike BEFORE buying; skip if illiquid")
