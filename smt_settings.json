@@ -1,0 +1,21 @@
+{
+ "feed": "yahoo",
+ "interval": "5m",
+ "indices": [
+  "nifty",
+  "banknifty",
+  "sensex"
+ ],
+ "commodities": [],
+ "refresh_s": 3,
+ "telegram": true,
+ "heads_up": false,
+ "avoid_expiry": false,
+ "daily_summary": true,
+ "scan_on": false,
+ "stock_alert": "ALL",
+ "scan_speed": "balanced",
+ "custom_stocks": "",
+ "lots": {},
+ "manual_walls": {}
+}

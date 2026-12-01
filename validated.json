@@ -1,0 +1,497 @@
+{
+ "generated": "2026-11-13 20:17:18.079558+05:30",
+ "months": 36,
+ "cut": "2025-12-18",
+ "tf": 15,
+ "tuned": false,
+ "exits": {
+  "sl_atr": 1.5,
+  "rr": 2.0,
+  "max_per_day": 2
+ },
+ "cost_bps": {
+  "index": 1.5,
+  "stock": 6.0
+ },
+ "indices": {
+  "nifty": [
+   {
+    "strategy": "gap_go",
+    "avgR_is": 0.195,
+    "avgR_oos": 0.154,
+    "n": 189,
+    "n_oos": 73,
+    "pf": 1.46,
+    "sl_atr": 1.5,
+    "rr": 2.0
+   }
+  ],
+  "banknifty": [],
+  "sensex": []
+ },
+ "stocks": {
+  "strategies": [
+   {
+    "strategy": "sip_orb",
+    "avgR_is": 0.064,
+    "avgR_oos": 0.075,
+    "n": 1077,
+    "n_oos": 422,
+    "pf": 1.16,
+    "breadth": 0.54,
+    "sl_atr": 1.5,
+    "rr": 2.0
+   }
+  ],
+  "per_stock": {
+   "ADANIENT": {
+    "sip_orb": {
+     "avgR_oos": -0.072,
+     "n_oos": 7,
+     "totR": -0.49
+    }
+   },
+   "ADANIPORTS": {
+    "sip_orb": {
+     "avgR_oos": 0.281,
+     "n_oos": 10,
+     "totR": 2.05
+    }
+   },
+   "APOLLOHOSP": {
+    "sip_orb": {
+     "avgR_oos": -0.284,
+     "n_oos": 6,
+     "totR": -0.16
+    }
+   },
+   "ASIANPAINT": {
+    "sip_orb": {
+     "avgR_oos": -0.261,
+     "n_oos": 8,
+     "totR": -1.41
+    }
+   },
+   "AXISBANK": {
+    "sip_orb": {
+     "avgR_oos": 0.386,
+     "n_oos": 8,
+     "totR": -3.15
+    }
+   },
+   "BAJAJ-AUTO": {
+    "sip_orb": {
+     "avgR_oos": -0.23,
+     "n_oos": 4,
+     "totR": 1.11
+    }
+   },
+   "BAJAJFINSV": {
+    "sip_orb": {
+     "avgR_oos": 0.145,
+     "n_oos": 16,
+     "totR": 4.34
+    }
+   },
+   "BAJFINANCE": {
+    "sip_orb": {
+     "avgR_oos": 0.253,
+     "n_oos": 12,
+     "totR": 5.83
+    }
+   },
+   "BANKBARODA": {
+    "sip_orb": {
+     "avgR_oos": 0.033,
+     "n_oos": 13,
+     "totR": 3.86
+    }
+   },
+   "BEL": {
+    "sip_orb": {
+     "avgR_oos": -0.806,
+     "n_oos": 7,
+     "totR": -2.27
+    }
+   },
+   "BHARTIARTL": {
+    "sip_orb": {
+     "avgR_oos": 1.929,
+     "n_oos": 1,
+     "totR": 3.25
+    }
+   },
+   "BHEL": {
+    "sip_orb": {
+     "avgR_oos": -0.295,
+     "n_oos": 4,
+     "totR": 0.57
+    }
+   },
+   "BPCL": {
+    "sip_orb": {
+     "avgR_oos": 0.129,
+     "n_oos": 10,
+     "totR": 3.36
+    }
+   },
+   "BRITANNIA": {
+    "sip_orb": {
+     "avgR_oos": -0.407,
+     "n_oos": 6,
+     "totR": -2.55
+    }
+   },
+   "CANBK": {
+    "sip_orb": {
+     "avgR_oos": 0.431,
+     "n_oos": 2,
+     "totR": -2.17
+    }
+   },
+   "CIPLA": {
+    "sip_orb": {
+     "avgR_oos": 0.289,
+     "n_oos": 3,
+     "totR": 1.02
+    }
+   },
+   "COALINDIA": {
+    "sip_orb": {
+     "avgR_oos": -0.146,
+     "n_oos": 6,
+     "totR": -6.1
+    }
+   },
+   "DLF": {
+    "sip_orb": {
+     "avgR_oos": 0.122,
+     "n_oos": 10,
+     "totR": -2.06
+    }
+   },
+   "DRREDDY": {
+    "sip_orb": {
+     "avgR_oos": -0.378,
+     "n_oos": 3,
+     "totR": -6.15
+    }
+   },
+   "EICHERMOT": {
+    "sip_orb": {
+     "avgR_oos": 0.224,
+     "n_oos": 7,
+     "totR": -1.13
+    }
+   },
+   "FEDERALBNK": {
+    "sip_orb": {
+     "avgR_oos": -0.792,
+     "n_oos": 7,
+     "totR": -9.15
+    }
+   },
+   "GAIL": {
+    "sip_orb": {
+     "avgR_oos": 0.52,
+     "n_oos": 2,
+     "totR": 7.09
+    }
+   },
+   "GRASIM": {
+    "sip_orb": {
+     "avgR_oos": 0.503,
+     "n_oos": 9,
+     "totR": 5.5
+    }
+   },
+   "HAL": {
+    "sip_orb": {
+     "avgR_oos": -0.254,
+     "n_oos": 6,
+     "totR": 0.17
+    }
+   },
+   "HCLTECH": {
+    "sip_orb": {
+     "avgR_oos": 0.974,
+     "n_oos": 10,
+     "totR": 11.72
+    }
+   },
+   "HDFCBANK": {
+    "sip_orb": {
+     "avgR_oos": -0.473,
+     "n_oos": 7,
+     "totR": -3.87
+    }
+   },
+   "HDFCLIFE": {
+    "sip_orb": {
+     "avgR_oos": 0.632,
+     "n_oos": 6,
+     "totR": -0.52
+    }
+   },
+   "HEROMOTOCO": {
+    "sip_orb": {
+     "avgR_oos": -0.476,
+     "n_oos": 6,
+     "totR": -0.47
+    }
+   },
+   "HINDALCO": {
+    "sip_orb": {
+     "avgR_oos": -0.69,
+     "n_oos": 8,
+     "totR": -6.03
+    }
+   },
+   "HINDUNILVR": {
+    "sip_orb": {
+     "avgR_oos": 0.82,
+     "n_oos": 4,
+     "totR": 0.03
+    }
+   },
+   "ICICIBANK": {
+    "sip_orb": {
+     "avgR_oos": 0.748,
+     "n_oos": 6,
+     "totR": 7.5
+    }
+   },
+   "IDFCFIRSTB": {
+    "sip_orb": {
+     "avgR_oos": 1.02,
+     "n_oos": 4,
+     "totR": 6.38
+    }
+   },
+   "INDUSINDBK": {
+    "sip_orb": {
+     "avgR_oos": 0.478,
+     "n_oos": 8,
+     "totR": 13.37
+    }
+   },
+   "INFY": {
+    "sip_orb": {
+     "avgR_oos": 0.094,
+     "n_oos": 16,
+     "totR": 3.7
+    }
+   },
+   "IOC": {
+    "sip_orb": {
+     "avgR_oos": -0.534,
+     "n_oos": 5,
+     "totR": 1.07
+    }
+   },
+   "ITC": {
+    "sip_orb": {
+     "avgR_oos": 0.101,
+     "n_oos": 4,
+     "totR": -0.63
+    }
+   },
+   "JSWSTEEL": {
+    "sip_orb": {
+     "avgR_oos": -0.48,
+     "n_oos": 13,
+     "totR": -3.4
+    }
+   },
+   "KOTAKBANK": {
+    "sip_orb": {
+     "avgR_oos": -0.451,
+     "n_oos": 4,
+     "totR": 3.35
+    }
+   },
+   "LT": {
+    "sip_orb": {
+     "avgR_oos": -0.308,
+     "n_oos": 6,
+     "totR": -2.5
+    }
+   },
+   "LUPIN": {
+    "sip_orb": {
+     "avgR_oos": -0.014,
+     "n_oos": 3,
+     "totR": 0.36
+    }
+   },
+   "M&M": {
+    "sip_orb": {
+     "avgR_oos": 0.306,
+     "n_oos": 10,
+     "totR": -3.4
+    }
+   },
+   "MARUTI": {
+    "sip_orb": {
+     "avgR_oos": -0.023,
+     "n_oos": 8,
+     "totR": 1.55
+    }
+   },
+   "NESTLEIND": {
+    "sip_orb": {
+     "avgR_oos": -0.082,
+     "n_oos": 3,
+     "totR": -0.55
+    }
+   },
+   "NMDC": {
+    "sip_orb": {
+     "avgR_oos": 0.01,
+     "n_oos": 7,
+     "totR": -4.06
+    }
+   },
+   "NTPC": {
+    "sip_orb": {
+     "avgR_oos": -0.089,
+     "n_oos": 1,
+     "totR": -1.14
+    }
+   },
+   "ONGC": {
+    "sip_orb": {
+     "avgR_oos": -0.105,
+     "n_oos": 4,
+     "totR": 9.21
+    }
+   },
+   "PNB": {
+    "sip_orb": {
+     "avgR_oos": 0.337,
+     "n_oos": 4,
+     "totR": -1.44
+    }
+   },
+   "POWERGRID": {
+    "sip_orb": {
+     "avgR_oos": -0.566,
+     "n_oos": 2,
+     "totR": 0.7
+    }
+   },
+   "RELIANCE": {
+    "sip_orb": {
+     "avgR_oos": 1.23,
+     "n_oos": 3,
+     "totR": 12.69
+    }
+   },
+   "SAIL": {
+    "sip_orb": {
+     "avgR_oos": -0.395,
+     "n_oos": 8,
+     "totR": -2.65
+    }
+   },
+   "SBILIFE": {
+    "sip_orb": {
+     "avgR_oos": -0.224,
+     "n_oos": 2,
+     "totR": 0.29
+    }
+   },
+   "SBIN": {
+    "sip_orb": {
+     "avgR_oos": -0.022,
+     "n_oos": 7,
+     "totR": 5.07
+    }
+   },
+   "SHRIRAMFIN": {
+    "sip_orb": {
+     "avgR_oos": -0.039,
+     "n_oos": 11,
+     "totR": -5.31
+    }
+   },
+   "SUNPHARMA": {
+    "sip_orb": {
+     "avgR_oos": -0.052,
+     "n_oos": 1,
+     "totR": -3.54
+    }
+   },
+   "TATACONSUM": {
+    "sip_orb": {
+     "avgR_oos": 0.248,
+     "n_oos": 5,
+     "totR": 0.13
+    }
+   },
+   "TATAPOWER": {
+    "sip_orb": {
+     "avgR_oos": -0.074,
+     "n_oos": 2,
+     "totR": -0.07
+    }
+   },
+   "TATASTEEL": {
+    "sip_orb": {
+     "avgR_oos": 0.26,
+     "n_oos": 7,
+     "totR": 7.53
+    }
+   },
+   "TCS": {
+    "sip_orb": {
+     "avgR_oos": 0.089,
+     "n_oos": 15,
+     "totR": 7.09
+    }
+   },
+   "TECHM": {
+    "sip_orb": {
+     "avgR_oos": 0.695,
+     "n_oos": 13,
+     "totR": 10.35
+    }
+   },
+   "TITAN": {
+    "sip_orb": {
+     "avgR_oos": -0.034,
+     "n_oos": 9,
+     "totR": -1.34
+    }
+   },
+   "TRENT": {
+    "sip_orb": {
+     "avgR_oos": 0.375,
+     "n_oos": 5,
+     "totR": 5.19
+    }
+   },
+   "ULTRACEMCO": {
+    "sip_orb": {
+     "avgR_oos": 0.211,
+     "n_oos": 4,
+     "totR": -8.57
+    }
+   },
+   "VEDL": {
+    "sip_orb": {
+     "avgR_oos": 0.481,
+     "n_oos": 8,
+     "totR": 7.29
+    }
+   },
+   "WIPRO": {
+    "sip_orb": {
+     "avgR_oos": 0.353,
+     "n_oos": 6,
+     "totR": 7.31
+    }
+   }
+  }
+ }
+}
