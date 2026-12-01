@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#0F6E56"
+
+[server]
+headless = true
+runOnSave = true
+
+[browser]
+gatherUsageStats = false
