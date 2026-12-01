@@ -1,3 +1,20 @@
+# SMT Live v6 - what is new (2R / 3R targets, MCX commodities, stocks, new dashboard)
+
+**Targets.** Every trade has Target 1 (2R) and Target 2 (3R). Sidebar -> *Exit plan*:
+`hold` = exit all at Target 2, Target 1 is an alert only (original results, unchanged) | `t1` = exit all at Target 1 |
+`split` = book half at Target 1, stop of the rest moves to entry, rest runs to Target 2. Change the R values in the sidebar.
+Telegram: entry message lists SL / Target 1 / Target 2; new "TARGET 1 (2R) HIT" alert; final alert shows the blended result.
+
+**Commodities (MCX)** need the Upstox feed (Yahoo has no MCX candles). Candles come from the nearest live futures contract.
+Each instrument uses its own hours (NSE/BSE 09:15-15:30, MCX 09:00-23:30). Verify MCX hours and lot sizes yourself.
+**Stocks**: pick from stocks.txt or type symbols in the sidebar (keep it under ~20).
+**Settings** are saved with the *Save settings* button (smt_settings.json).
+
+**Not changed:** scanner.py / smt_scan.py still use the single 3R target. selftest.py section 6 already failed on the original upload.
+Run `python test_targets.py` for the offline checks. Educational only - paper trade first.
+
+---
+
 # SMT Live v5 - indices + MCX commodities + F&O stocks
 
 Signals only. No orders are ever placed. Educational - paper trade first.
@@ -78,41 +95,3 @@ Each refresh is ONE request for all instruments (about 600 per 30 min at 3 s); t
 ## Telegram error "the bot can't send messages to the bot"
 The saved **chat id** is a bot's id (usually your own bot's number - the digits before the ":" in the token). Fix: open your bot in Telegram, press **Start**,
 send it "hi", then on the Setup page press **Find my chat id** and click your chat. No need to look up or type any number.
-
-## SMT Expert V2 (separate research dashboard)
-V2 is an isolated research/backtest path. It does not start the V1 live engine, alter V1 settings, or place orders.
-
-Run the V2 dashboard:
-```bash
-streamlit run dashboard_v2.py
-```
-
-Or run all three market experiments from PowerShell:
-```powershell
-python analyze_v2.py --feed upstox --months 6 --interval 5m
-```
-
-CSV mode:
-```powershell
-python analyze_v2.py --feed csv --interval 5m --csv "nifty=nifty_5m.csv,banknifty=banknifty_5m.csv,sensex=sensex_5m.csv"
-```
-
-V2 tests trend continuation, liquidity reversal and breakout separately at 1R, 1.2R, 1.5R and 2R. Signals are generated on closed bars and entries fill at the next bar open. If a stop and target are both touched in one candle, the stop is assumed first. Reports split dates chronologically into 70% training and 30% out-of-sample testing.
-
-**Limitations:** results are based on index candles, not actual option premiums. The round-trip cost is an index-level proxy. Theta, implied volatility, option bid/ask spread, strike/expiry selection, brokerage and exchange charges are not modelled. Upstox historical availability can depend on API entitlement and interval; V2 reports API errors rather than claiming unavailable history was loaded. No 80% win rate is promised.
-
-Check the deterministic V2 execution assumptions with:
-```bash
-python selftest_v2.py
-```
-
-## SMT Expert V3 Research Lab (new, isolated)
-V3 adds a separate strategy research dashboard and does not alter V1/V2:
-```bash
-streamlit run dashboard_v3.py
-```
-See `SMT_V3_SETUP.md` for setup and limitations. V3 runs six independent index-candle experiments; it is not yet a historical CE/PE premium backtester and does not place orders.
-
-
-## SMT Expert V3 options data downloader
-The separate `dashboard_v3.py` includes an automatic Upstox 5-minute CE/PE historical downloader. It uses the V3 index signals to select relevant expiries/strikes, writes `data/options/options_5m.csv`, and feeds the Options Premium Lab. Expired-contract history requires Upstox Plus. See `UPSTOX_OPTIONS_DOWNLOADER.md` for setup and limitations.
