@@ -60,7 +60,12 @@ class Config:
     atr_len: int = 14
     sl_buf: float = 0.25
     max_risk: float = 1.5
-    rr: float = 3.0
+    rr: float = 3.0                  # final target (Target 2) in R
+    t1_r: float = 2.0                # first target (Target 1) in R
+    exit_plan: str = "hold"          # hold  = exit all at Target 2 (3R); Target 1 is only an alert (original behaviour)
+                                     # t1    = exit all at Target 1 (2R)
+                                     # split = book t1_frac at Target 1 (2R), stop of the rest -> entry, rest runs to Target 2 (3R)
+    t1_frac: float = 0.5             # share booked at Target 1 when exit_plan == "split"
     be_on: bool = True
     be_r: float = 1.0
     trap_exit: bool = True
@@ -336,16 +341,21 @@ def backtest(d: pd.DataFrame, cfg: Config) -> pd.DataFrame:
 
     day_cnt = loss_run = 0
     cur_day = days[0]
+    t1 = np.nan
+    t1_hit = False
+    booked = 0.0            # share of the position already sold at Target 1 ("split" plan)
+    booked_pts = 0.0        # points made on that share (per whole unit)
+    plan = cfg.exit_plan
 
     def close_trade(i, px, reason):
         nonlocal pos, loss_run
-        pts = (px - ent) * pos
+        pts = booked_pts + (1.0 - booked) * (px - ent) * pos
         loss_run = loss_run + 1 if pts < 0 else 0 if pts > 0 else loss_run
         trades.append(dict(
             entry_time=d.index[ent_i], exit_time=d.index[i], side="LONG/CE" if pos == 1 else "SHORT/PE",
             type=kind, atm_strike=strike, entry=round(ent, 2), sl=round(sl0, 2), tp=round(tp, 2),
             exit=round(px, 2), reason=reason, points=round(pts, 2), R=round(pts / risk, 2),
-            est_option_pts=round(cfg.opt_delta * pts, 2)))
+            est_option_pts=round(cfg.opt_delta * pts, 2), t1=round(t1, 2), t1_hit=bool(t1_hit or reason == "TP")))
         pos = 0
 
     sl0 = np.nan
@@ -365,11 +375,21 @@ def backtest(d: pd.DataFrame, cfg: Config) -> pd.DataFrame:
                         close_trade(i, min(O[i], sl), "SL" if not be_done else "SL/BE"); exited = True
                     elif H[i] >= tp:
                         close_trade(i, max(O[i], tp), "TP"); exited = True
+                    elif not t1_hit and H[i] >= t1:
+                        t1_hit = True
+                        if plan == "split":
+                            booked, booked_pts = cfg.t1_frac, cfg.t1_frac * (max(O[i], t1) - ent)
+                            sl, be_done = max(sl, ent), True
                 else:
                     if H[i] >= sl:
                         close_trade(i, max(O[i], sl), "SL" if not be_done else "SL/BE"); exited = True
                     elif L[i] <= tp:
                         close_trade(i, min(O[i], tp), "TP"); exited = True
+                    elif not t1_hit and L[i] <= t1:
+                        t1_hit = True
+                        if plan == "split":
+                            booked, booked_pts = cfg.t1_frac, cfg.t1_frac * (ent - min(O[i], t1))
+                            sl, be_done = min(sl, ent), True
                 if not exited:
                     # breakeven
                     if cfg.be_on and not be_done:
@@ -399,7 +419,8 @@ def backtest(d: pd.DataFrame, cfg: Config) -> pd.DataFrame:
                 if r <= 0:
                     continue
                 pos, ent, sl, risk = 1, C[i], s, r
-                tp = C[i] + cfg.rr * r
+                t1 = C[i] + cfg.t1_r * r
+                tp = t1 if plan == "t1" else C[i] + cfg.rr * r
             else:
                 sweep = bool(d.short_sweep.values[i])
                 lvl = d.sweep_up_lvl.values[i] if sweep else d.brk_dn_lvl.values[i]
@@ -409,9 +430,11 @@ def backtest(d: pd.DataFrame, cfg: Config) -> pd.DataFrame:
                 if r <= 0:
                     continue
                 pos, ent, sl, risk = -1, C[i], s, r
-                tp = C[i] - cfg.rr * r
+                t1 = C[i] - cfg.t1_r * r
+                tp = t1 if plan == "t1" else C[i] - cfg.rr * r
             sl0, brk = sl, (np.nan if sweep else lvl)
             ent_i, be_done = i, False
+            t1_hit, booked, booked_pts = False, 0.0, 0.0
             day_cnt += 1
             kind = "SWEEP" if sweep else "BREAKOUT"
             strike = int(round(C[i] / cfg.strike_step) * cfg.strike_step)

@@ -34,7 +34,8 @@ import requests
 
 IST = "Asia/Kolkata"
 BASE = "https://api.upstox.com"
-MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/{ex}.json.gz"
+SESSIONS = {"NSE": (9 * 60 + 20, 15 * 60 + 30), "BSE": (9 * 60 + 20, 15 * 60 + 30), "MCX": (9 * 60 + 5, 23 * 60 + 30)}   # minutes (IST) in which today's candles must exist
 KEYS_FILE = "upstox_keys.json"
 INDEX_KEYS = {("NSE", "NIFTY"): "NSE_INDEX|Nifty 50", ("BSE", "SENSEX"): "BSE_INDEX|SENSEX",
               ("NSE", "BANKNIFTY"): "NSE_INDEX|Nifty Bank"}
@@ -59,6 +60,8 @@ class UpstoxFeed:
         self.calls: deque = deque(maxlen=6000)     # timestamps of every API request (for the rate-limit diagnostics)
         self._hist_cache: dict = {}       # (key, minutes) -> (date, rows, fetched_at): past days rarely change
         self._exp_cache: dict = {}
+        self._master: dict[str, list] = {}     # exchange -> instrument master rows (downloaded once, public file)
+        self._fut_cache: dict = {}             # (exchange, name) -> (date, instrument_key)
         if os.path.exists(KEYS_FILE):
             try:
                 self._keys = json.load(open(KEYS_FILE))
@@ -92,25 +95,45 @@ class UpstoxFeed:
                 raise UpstoxError(f"HTTP {r.status_code}: non-JSON reply")
             if r.status_code == 200 and body.get("status") == "success":
                 return body
-            first_error = (body.get("errors") or [{}])[0] if isinstance(body, dict) else {}
-            msg = first_error.get("message") if isinstance(first_error, dict) else None
-            err_code = first_error.get("errorCode") or first_error.get("code") if isinstance(first_error, dict) else None
-            detail = f" [{err_code}]" if err_code else ""
-            # Include the final URL (never the Authorization header) to make path-parameter
-            # problems diagnosable without exposing the user's token.
-            raise UpstoxError(
-                f"HTTP {r.status_code}{detail}: {msg or str(body)[:160]} | URL: {r.url}"
-            )
+            msg = (body.get("errors") or [{}])[0].get("message") if isinstance(body, dict) else None
+            raise UpstoxError(f"HTTP {r.status_code}: {msg or str(body)[:120]}")
         raise UpstoxError(f"request failed ({err})")
 
     # ------------------------------------------------------------ instrument keys
+    def _load_master(self, exchange: str) -> list:
+        if exchange not in self._master:
+            raw = self.s.get(MASTER_URL.format(ex=exchange), timeout=60, headers={"Authorization": ""}).content   # public file, no auth
+            self._master[exchange] = json.load(io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(raw)), encoding="utf-8"))
+        return self._master[exchange]
+
+    def _mcx_future_key(self, name: str) -> str:
+        """MCX commodity candles come from the NEAREST live FUTURES contract (the contract rolls, so this is looked up daily).
+        Exact underlying match: CRUDEOIL does not pick CRUDEOILM (mini), options are ignored, expired contracts are ignored."""
+        today = pd.Timestamp.now(tz=IST).date()
+        c = self._fut_cache.get(("MCX", name))
+        if c and c[0] == today:
+            return c[1]
+        best = None
+        for x in self._load_master("MCX"):
+            if (x.get("segment") != "MCX_FO" or x.get("instrument_type") != "FUT"
+                    or str(x.get("underlying_symbol", "")).upper() != name.upper() or not x.get("expiry")):
+                continue
+            exp = pd.Timestamp(int(x["expiry"]), unit="ms", tz="UTC").tz_convert(IST).date()
+            if exp >= today and (best is None or exp < best[0]):
+                best = (exp, x["instrument_key"])
+        if best is None:
+            raise UpstoxError(f"{name}: no live MCX futures contract found in the Upstox instrument file")
+        self._fut_cache[("MCX", name)] = (today, best[1])
+        return best[1]
+
     def instrument_key(self, exchange: str, name: str) -> str:
         if (exchange, name) in INDEX_KEYS:
             return INDEX_KEYS[(exchange, name)]
+        if exchange == "MCX":
+            return self._mcx_future_key(name)
         cache_id = f"{exchange}:{name}"
         if cache_id not in self._keys:
-            raw = self.s.get(MASTER_URL, timeout=60, headers={"Authorization": ""}).content   # public file, no auth
-            rows = json.load(io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(raw)), encoding="utf-8"))
+            rows = self._load_master("NSE")
             hit = next((x for x in rows if x.get("segment") == "NSE_EQ" and x.get("trading_symbol") == name), None)
             if not hit:
                 raise UpstoxError(f"{name}: no NSE_EQ instrument found; add it to {KEYS_FILE} as "
@@ -124,14 +147,14 @@ class UpstoxFeed:
 
     # ------------------------------------------------------------ candles
     def _candle_rows(self, make_url) -> list:
-        """Fetch V3 candles using the documented REST unit spelling: 'minutes'.
-
-        Upstox V3 REST docs specify `minutes` (plural). Do not retry with the
-        SDK-style `minute` spelling: it can mask the first, more useful API error.
-        """
-        url = make_url("minutes")
-        body = self._get(url)
-        return (body.get("data") or {}).get("candles") or []
+        """Docs show unit 'minutes' (REST) and 'minute' (SDK) - try both."""
+        last = None
+        for unit in ("minutes", "minute"):
+            try:
+                return self._get(make_url(unit))["data"].get("candles") or []
+            except UpstoxError as e:
+                last = e
+        raise last
 
     def bars(self, exchange: str, name: str, minutes: int = 5, days: int = 7, strict: bool = True) -> pd.DataFrame:
         """Past days + today's candles (incl. the forming one) -> DataFrame for smt_strategy."""
@@ -146,7 +169,8 @@ class UpstoxFeed:
             hist = self._candle_rows(lambda u: f"{BASE}/v3/historical-candle/{key}/{u}/{minutes}/{to}/{frm}")
             self._hist_cache[ck] = (today, hist, time.time())
         now = pd.Timestamp.now(tz=IST)
-        in_session = now.weekday() < 5 and 9 * 60 + 20 <= now.hour * 60 + now.minute <= 15 * 60 + 30
+        lo_m, hi_m = SESSIONS.get(exchange, SESSIONS["NSE"])
+        in_session = now.weekday() < 5 and lo_m <= now.hour * 60 + now.minute <= hi_m
         try:
             intra = self._candle_rows(lambda u: f"{BASE}/v3/historical-candle/intraday/{key}/{u}/{minutes}")
         except UpstoxError as e:
@@ -163,36 +187,6 @@ class UpstoxFeed:
         df = df.drop_duplicates("datetime").set_index("datetime").sort_index()      # API returns newest first
         for c in df.columns:
             df[c] = pd.to_numeric(df[c], errors="coerce")
-        df["volume"] = df["volume"].fillna(0)
-        return df
-
-    def history(self, exchange: str, name: str, minutes: int = 5, months: int = 6) -> pd.DataFrame:
-        """Download historical minute candles in bounded date chunks for research.
-        Upstox may impose plan/interval-specific history limits; an API rejection is
-        surfaced rather than silently presenting a shorter date range as complete.
-        """
-        key = quote(self.instrument_key(exchange, name), safe="")
-        today = pd.Timestamp.now(tz=IST).date()
-        start = today - timedelta(days=int(months * 30.4375))
-        end = today - timedelta(days=1)
-        rows = []
-        cursor = start
-        while cursor <= end:
-            # V3 1-15 minute candles have a one-month maximum retrieval window.
-            # Use 28-day chunks to stay safely inside that limit.
-            chunk_end = min(cursor + timedelta(days=27), end)
-            chunk = self._candle_rows(lambda u, a=cursor, b=chunk_end:
-                f"{BASE}/v3/historical-candle/{key}/{u}/{minutes}/{b}/{a}")
-            rows.extend(chunk)
-            cursor = chunk_end + timedelta(days=1)
-            time.sleep(0.12)
-        if not rows:
-            raise UpstoxError(f"No historical candles returned for {name} ({minutes}m)")
-        rows = [r[:7] + [0] * (7-len(r)) for r in rows]
-        df = pd.DataFrame(rows, columns=["datetime","open","high","low","close","volume","oi"])
-        df["datetime"] = pd.to_datetime(df["datetime"], utc=True).dt.tz_convert(IST)
-        df = df.drop_duplicates("datetime").set_index("datetime").sort_index()
-        for col in df.columns: df[col] = pd.to_numeric(df[col], errors="coerce")
         df["volume"] = df["volume"].fillna(0)
         return df
 
